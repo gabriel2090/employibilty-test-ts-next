@@ -1,17 +1,17 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { getCharacters } from '@/services/api';
+import { Character } from '@/types/character';
+import StatsCard from '@/components/StatsCard';
+import FiltersPanel from '@/components/FiltersPanel';
+import DashboardHeader from '@/components/DashboardHeader';
 
-interface Character {
-  id: number;
-  name: string;
-  status: string;
-  species: string;
-  image: string;
-}
-
-interface ApiResponse {
-  results: Character[];
+interface Stats {
+  total: number;
+  alive: number;
+  dead: number;
+  unknown: number;
 }
 
 export default function DashboardPage() {
@@ -22,28 +22,39 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  
-  const [stats, setStats] = useState<any>({});
+  const [stats, setStats] = useState<Stats>({
+    total: 0,
+    alive: 0,
+    dead: 0,
+    unknown: 0
+  });
 
   useEffect(() => {
-    fetchCharacters();
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        // Usamos el servicio centralizado
+        const data = await getCharacters();
+        // getCharacters ya maneja errores basicos pero si queremos mostrar error especifico:
+        if (!data.results) {
+          throw new Error("No data received");
+        }
+
+        setCharacters(data.results);
+        setFilteredCharacters(data.results);
+        calculateStats(data.results);
+      } catch (err: unknown) {
+        if (err instanceof Error) {
+          setError(err.message);
+        } else {
+          setError('Error inesperado');
+        }
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
   }, []);
-
-  const fetchCharacters = async () => {
-    try {
-      setLoading(true);
-      const response = await fetch('https://rickandmortyapi.com/api/character');
-      const data: ApiResponse = await response.json();
-
-      setCharacters(data.results);
-      setFilteredCharacters(data.results);
-      calculateStats(data.results);
-    } catch (err: any) {
-      setError(err.message || 'Error inesperado');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const calculateStats = (list: Character[]) => {
     const alive = list.filter(c => c.status === 'Alive').length;
@@ -74,7 +85,6 @@ export default function DashboardPage() {
     setFilteredCharacters(temp);
   }, [search, statusFilter, characters]);
 
-  
   const totalCharacters = useMemo(() => {
     return filteredCharacters.length;
   }, [filteredCharacters]);
@@ -82,7 +92,7 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="flex justify-center items-center h-screen">
-        <span className="spinner-border text-primary"></span>
+        <span className="spinner-border text-primary">Loading...</span>
       </div>
     );
   }
@@ -97,71 +107,34 @@ export default function DashboardPage() {
 
   return (
     <div className="container-fluid p-4">
-      <h1 className="mb-4 text-2xl font-bold">Dashboard de Personajes</h1>
+      <DashboardHeader title="Dashboard de Personajes" />
 
       {/* Estadísticas */}
       <div className="row mb-4">
         <div className="col-md-3">
-          <div className="card text-center p-3 shadow-sm">
-            <h6>Total</h6>
-            <p className="fw-bold">{stats.total}</p>
-          </div>
+          <StatsCard title="Total" value={stats.total} />
         </div>
         <div className="col-md-3">
-          <div className="card text-center p-3 shadow-sm">
-            <h6>Alive</h6>
-            <p className="fw-bold text-success">{stats.alive}</p>
-          </div>
+          <StatsCard title="Alive" value={stats.alive} variant="success" />
         </div>
         <div className="col-md-3">
-          <div className="card text-center p-3 shadow-sm">
-            <h6>Dead</h6>
-            <p className="fw-bold text-danger">{stats.dead}</p>
-          </div>
+          <StatsCard title="Dead" value={stats.dead} variant="danger" />
         </div>
         <div className="col-md-3">
-          <div className="card text-center p-3 shadow-sm">
-            <h6>Unknown</h6>
-            <p className="fw-bold text-warning">{stats.unknown}</p>
-          </div>
+          <StatsCard title="Unknown" value={stats.unknown} variant="warning" />
         </div>
       </div>
 
       {/* Filtros */}
-      <div
-        className="mb-4 p-3 rounded"
-        style={{ backgroundColor: '#f8f9fa' }} 
-      >
-        <div className="row g-2">
-          <div className="col-md-6">
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Buscar personaje..."
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
-          </div>
+      <FiltersPanel
+        search={search}
+        status={statusFilter}
+        onSearchChange={setSearch}
+        onStatusChange={setStatusFilter}
+      />
 
-          <div className="col-md-4">
-            <select
-              className="form-select"
-              value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value)}
-            >
-              <option value="all">Todos</option>
-              <option value="Alive">Alive</option>
-              <option value="Dead">Dead</option>
-              <option value="unknown">Unknown</option>
-            </select>
-          </div>
-
-          <div className="col-md-2 d-flex align-items-center">
-            <span className="text-muted">
-              Total visibles: {totalCharacters}
-            </span>
-          </div>
-        </div>
+      <div className="mb-3">
+        <span className="text-muted">Total visibles: {totalCharacters}</span>
       </div>
 
       {/* Lista */}
@@ -178,13 +151,12 @@ export default function DashboardPage() {
                 <h5 className="card-title">{character.name}</h5>
                 <p className="card-text">
                   <span
-                    className={`badge ${
-                      character.status === 'Alive'
+                    className={`badge ${character.status === 'Alive'
                         ? 'bg-success'
                         : character.status === 'Dead'
-                        ? 'bg-danger'
-                        : 'bg-secondary'
-                    }`}
+                          ? 'bg-danger'
+                          : 'bg-secondary'
+                      }`}
                   >
                     {character.status}
                   </span>

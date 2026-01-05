@@ -154,3 +154,51 @@ Piensa siempre:
 > *“¿Cómo dejaría este proyecto para que otro desarrollador pueda continuarlo sin problemas?”*
 
 Éxitos 🚀
+
+#  Informe de Refactorizacion
+
+Problemas Detectados
+API y Datos
+Fetch incorrecto: faltaba .json() para parsear la respuesta
+
+No se accedía a results del objeto de respuesta
+
+Sin tipado TypeScript en las respuestas de la API
+
+No había manejo de errores ni estados de carga
+
+TypeScript
+Uso excesivo de any implícito
+
+Props de componentes sin tipar
+
+Falta de interfaces para estructuras de datos
+
+Estructura del Proyecto
+Carpeta con typo: src/app/home) en lugar de src/app/home
+
+Imports rotos por rutas incorrectas
+
+Componentes duplicados o sin utilizar
+
+Lógica mezclada entre componentes
+
+Lógica de Componentes
+Fetch ejecutándose directamente en el render
+
+Sin estados de loading ni error
+
+No había separación de responsabilidades
+
+Soluciones Implementadas
+Sistema de Tipos
+Creación de interfaces claras para Character y ApiResponse en src/types. Esto proporciona autocompletado, validación de tipos y reduce errores en tiempo de desarrollo.
+
+Servicio de API
+Lógica centralizada en src/services con manejo de errores y retorno tipado. La función getCharacters ahora retorna Promise<ApiResponse> y maneja todos los casos edge.
+
+Componentes Refactorizados
+CharacterCard recibe props tipadas correctamente. Dashboard y Home usan el servicio centralizado, manejan estados de loading y error, y tienen separación clara de responsabilidades.
+
+Limpieza de Código
+Eliminación de carpeta home) con typo, componentes rotos en src/app/components, dependencias no utilizadas e imports arreglados.
